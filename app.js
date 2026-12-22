@@ -155,9 +155,14 @@
       solution: String(raw.solution || ''),
       link: String(raw.link || ''),
       answers: answers.filter(Boolean).map(function (a) {
+        var parts = Array.isArray(a.parts) ? a.parts.filter(Boolean).map(function (p) {
+          return { type: String(p.type || 'plain'), text: String(p.text || '') };
+        }).filter(function (p) { return p.text; }) : [];
+        var word = String(a.word || parts.map(function (p) { return p.text; }).join(''));
         return {
-          word: String(a.word || ''),
-          method: String(a.method || '')
+          word: word,
+          method: String(a.method || ''),
+          parts: parts
         };
       }).filter(function (a) { return a.word || a.method; }),
       files: files.filter(Boolean).map(function (f) {
@@ -205,6 +210,63 @@
         parent.appendChild(document.createTextNode(part));
       }
     });
+  }
+
+  var MORPHEME_TYPES = { prefix: true, root: true, suffix: true, conn: true, ending: true, plain: true };
+  var MORPHEME_LEGEND = [
+    ['root', 'корень'],
+    ['suffix', 'суффикс'],
+    ['prefix', 'приставка'],
+    ['ending', 'окончание'],
+    ['conn', 'соединительная гласная']
+  ];
+
+  // Слово с разметкой морфем: parts = [{type, text}], type — root / suffix / prefix / conn / ending / plain.
+  function buildMorphemeWord(answer) {
+    var wrap = el('span', 'mword answer-word');
+    if (answer.parts && answer.parts.length) {
+      answer.parts.forEach(function (part) {
+        var type = MORPHEME_TYPES[part.type] ? part.type : 'plain';
+        var span = el('span', 'm m--' + type);
+        var mark = el('span', 'm__mark');
+        mark.setAttribute('aria-hidden', 'true');
+        span.appendChild(mark);
+        var text = el('span', 'm__text');
+        appendMarkedText(text, part.text);
+        span.appendChild(text);
+        wrap.appendChild(span);
+      });
+    } else {
+      var plain = el('span', 'm m--plain');
+      var emptyMark = el('span', 'm__mark');
+      emptyMark.setAttribute('aria-hidden', 'true');
+      plain.appendChild(emptyMark);
+      var plainText = el('span', 'm__text');
+      appendMarkedText(plainText, answer.word);
+      plain.appendChild(plainText);
+      wrap.appendChild(plain);
+    }
+    return wrap;
+  }
+
+  function buildMorphemeLegend(hasParts, hasOrtho) {
+    var legend = el('div', 'mlegend');
+    legend.setAttribute('aria-label', 'Обозначения');
+    if (hasParts) {
+      MORPHEME_LEGEND.forEach(function (pair) {
+        var legendItem = el('span', 'mlegend__item');
+        legendItem.appendChild(el('i', 'msym msym--' + pair[0]));
+        legendItem.appendChild(document.createTextNode(pair[1]));
+        legend.appendChild(legendItem);
+      });
+    }
+    if (hasOrtho) {
+      var orthoItem = el('span', 'mlegend__item');
+      orthoItem.appendChild(el('u', 'ortho', 'а'));
+      orthoItem.appendChild(document.createTextNode('орфограмма'));
+      legend.appendChild(orthoItem);
+    }
+    return legend;
   }
 
   function renderStats() {
@@ -364,16 +426,16 @@
 
     if (item.answers.length) {
       var ansSection = el('div', 'modal__section');
-      var ansHead = el('div', 'modal__label-row');
-      ansHead.appendChild(el('p', 'modal__label', 'Ответ'));
-      ansHead.appendChild(el('span', 'modal__hint', 'подчёркнутое — орфограмма'));
-      ansSection.appendChild(ansHead);
+      ansSection.appendChild(el('p', 'modal__label', 'Ответ'));
+      var hasParts = item.answers.some(function (a) { return a.parts && a.parts.length; });
+      var hasOrtho = item.answers.some(function (a) { return a.word.indexOf('_') !== -1; });
+      if (hasParts || hasOrtho) {
+        ansSection.appendChild(buildMorphemeLegend(hasParts, hasOrtho));
+      }
       var ansList = el('div', 'answer-list');
       item.answers.forEach(function (pair) {
         var row = el('div', 'answer-row');
-        var word = el('span', 'answer-word');
-        appendMarkedText(word, pair.word);
-        row.appendChild(word);
+        row.appendChild(buildMorphemeWord(pair));
         if (pair.method) {
           row.appendChild(el('span', 'answer-dash', '—'));
           row.appendChild(el('span', 'answer-method', pair.method));

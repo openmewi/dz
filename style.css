@@ -631,26 +631,54 @@ img { max-width: 100%; }
   color: #8a8fa8;
 }
 
-.modal__label-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 10px;
-  margin-bottom: 8px;
-}
-
-.modal__label-row .modal__label { margin-bottom: 0; }
-
-.modal__hint {
-  font-size: 12px;
-  color: #9a9fb8;
-}
-
 /* Список ответов: слово — способ образования */
 
+.mlegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.mlegend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.msym {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 11px;
+}
+
+.msym--root {
+  border: 2.2px solid #4f46e5;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+.msym--ending {
+  width: 15px;
+  height: 12px;
+  box-shadow: inset 0 0 0 2.2px #7c3aed;
+  border-radius: 3px;
+}
+
+.msym--conn {
+  width: 9px;
+  height: 9px;
+  border: 2.2px solid #db2777;
+  border-radius: 50%;
+}
+
 .answer-list {
-  padding: 4px 14px;
+  padding: 2px 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: #fbfbfe;
@@ -660,10 +688,10 @@ img { max-width: 100%; }
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 8px;
-  padding: 10px 0;
+  gap: 0 8px;
+  padding: 7px 0;
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.35;
 }
 
 .answer-row + .answer-row { border-top: 1px dashed var(--line); }
@@ -671,7 +699,6 @@ img { max-width: 100%; }
 .answer-word {
   font-weight: 700;
   color: var(--ink);
-  overflow-wrap: anywhere;
 }
 
 .answer-dash { color: #9a9fb8; }
@@ -688,6 +715,91 @@ img { max-width: 100%; }
   text-decoration-color: #e11d48;
   text-decoration-thickness: 3px;
   text-underline-offset: 4px;
+}
+
+.mlegend .ortho {
+  font-size: 12px;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 2px;
+}
+
+/* ----- Разметка морфем над словом ----- */
+
+.mword {
+  display: inline;
+  white-space: nowrap;
+}
+
+.m {
+  position: relative;
+  display: inline-block;
+  padding-top: 15px;
+  line-height: 1.25;
+  vertical-align: baseline;
+}
+
+.m__mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 11px;
+  pointer-events: none;
+}
+
+.m__text { display: inline-block; }
+
+/* корень — дуга */
+.m--root > .m__mark::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 1px;
+  height: 13px;
+  border: 2.5px solid #4f46e5;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+/* суффикс — крыша */
+.m--suffix > .m__mark::before,
+.msym--suffix {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M3 27 L50 4 L97 27' fill='none' stroke='%230d9488' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+/* приставка — знак ¬ */
+.m--prefix > .m__mark::before,
+.msym--prefix {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M4 5 H96 V27' fill='none' stroke='%23d97706' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.m--suffix > .m__mark::before,
+.m--prefix > .m__mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* соединительная гласная — кружок */
+.m--conn > .m__mark::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border: 2px solid #db2777;
+  border-radius: 50%;
+}
+
+/* окончание — рамка */
+.m--ending > .m__text {
+  padding: 1px 3px;
+  margin: -1px -3px;
+  box-shadow: inset 0 0 0 2px #7c3aed;
+  border-radius: 3px;
 }
 
 .modal__solution {

@@ -24,6 +24,7 @@ DATA_FILE = ROOT / "data" / "homework.js"
 FILES_DIR = ROOT / "files"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
 STATUSES = ("ready", "progress", "assigned")
+MORPHEME_TYPES = {"prefix", "root", "suffix", "conn", "ending", "plain"}
 HEADER = (
     "// Данные сайта «Домашнее задание от 6Б СОШ №1».\n"
     "// Обновляется через tools/add_homework.py или вручную.\n"
@@ -105,20 +106,46 @@ def find_item(data, item_id):
     return None
 
 
-def collect_answers(args):
-    """Собирает ответы вида {word, method}; _буква_ в word станет подчёркнутой."""
-    answers = []
+def make_answer(word, method, parts, source):
+    """Собирает один ответ; _буква_ в тексте станет подчёркнутой орфограммой.
 
-    def add_pair(word, method, source):
-        word, method = str(word).strip(), str(method).strip()
-        if not word or not method:
-            sys.exit(f"Пустое слово или способ образования: {source}")
-        answers.append({"word": word, "method": method})
+    parts (необязательно) — список морфем: {"type": root|suffix|prefix|conn|ending|plain, "text": "..."}.
+    Если parts заданы, слово собирается из них.
+    """
+    word, method = str(word).strip(), str(method).strip()
+    clean_parts = []
+    if parts is not None:
+        if not isinstance(parts, list) or not parts:
+            sys.exit(f"parts должен быть непустым списком: {source}")
+        for p in parts:
+            if not isinstance(p, dict):
+                sys.exit(f"Каждая часть — объект {{type, text}}: {source}")
+            ptype = str(p.get("type", "plain"))
+            text = str(p.get("text", ""))
+            if ptype not in MORPHEME_TYPES:
+                sys.exit(f"Неизвестный тип морфемы {ptype!r} (можно: {', '.join(sorted(MORPHEME_TYPES))}): {source}")
+            if not text:
+                sys.exit(f"Пустой текст морфемы: {source}")
+            clean_parts.append({"type": ptype, "text": text})
+        if not word:
+            word = "".join(p["text"] for p in clean_parts)
+    if not word or not method:
+        sys.exit(f"Пустое слово или способ образования: {source}")
+    answer = {"word": word, "method": method}
+    if clean_parts:
+        answer["parts"] = clean_parts
+    return answer
+
+
+def collect_answers(args):
+    """Собирает ответы из --answer (слово=способ) и --answers-json."""
+    answers = []
 
     for raw in (args.answer or []):
         if "=" not in raw:
             sys.exit('Формат --answer: "слово=способ", например "Д_и_ван-кровать=сложение"')
-        add_pair(*raw.split("=", 1), source=raw)
+        word, method = raw.split("=", 1)
+        answers.append(make_answer(word, method, None, raw))
 
     if args.answers_json:
         path = Path(args.answers_json).expanduser()
@@ -132,9 +159,12 @@ def collect_answers(args):
             sys.exit('В JSON должен быть список: [{"word": "...", "method": "..."}]')
         for entry in loaded:
             if isinstance(entry, str) and "=" in entry:
-                add_pair(*entry.split("=", 1), source=entry)
+                word, method = entry.split("=", 1)
+                answers.append(make_answer(word, method, None, entry))
             elif isinstance(entry, dict):
-                add_pair(entry.get("word", ""), entry.get("method", ""), source=entry)
+                answers.append(make_answer(
+                    entry.get("word", ""), entry.get("method", ""), entry.get("parts"), entry
+                ))
             else:
                 sys.exit('Каждый элемент JSON — объект {"word", "method"} или строка "слово=способ": ' + str(entry))
     return answers
@@ -267,7 +297,7 @@ def build_parser():
     p_add.add_argument("--answer", action="append", default=[],
                        help='ответ "слово=способ" (можно повторять); орфограмму выделяй подчёркиваниями: Д_и_ван-кровать=сложение')
     p_add.add_argument("--answers-json", default="",
-                       help='JSON-файл со списком ответов: [{"word": "...", "method": "..."}]')
+                       help='JSON-файл со списком ответов: [{"word": "...", "method": "...", "parts": [{"type": "root", "text": "..."}]}]')
     p_add.add_argument("--id", default="", help="свой id задания (необязательно)")
     p_add.set_defaults(func=cmd_add)
 
