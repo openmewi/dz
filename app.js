@@ -144,6 +144,7 @@
 
   function normalizeItem(raw) {
     var files = Array.isArray(raw.files) ? raw.files : [];
+    var answers = Array.isArray(raw.answers) ? raw.answers : [];
     return {
       id: String(raw.id || ''),
       subject: String(raw.subject || 'Без предмета'),
@@ -153,6 +154,12 @@
       date: String(raw.date || ''),
       solution: String(raw.solution || ''),
       link: String(raw.link || ''),
+      answers: answers.filter(Boolean).map(function (a) {
+        return {
+          word: String(a.word || ''),
+          method: String(a.method || '')
+        };
+      }).filter(function (a) { return a.word || a.method; }),
       files: files.filter(Boolean).map(function (f) {
         var url = String(f.url || '');
         var isImage = f.type === 'image' || /\.(jpe?g|png|webp|gif|avif|svg)(\?.*)?$/i.test(url);
@@ -185,6 +192,19 @@
   function statusBadge(status) {
     var info = STATUS[status] || STATUS.assigned;
     return el('span', 'badge badge--' + status, info.icon + ' ' + info.label);
+  }
+
+  // Текст с разметкой _буква_: отмеченная часть подчёркивается как орфограмма.
+  function appendMarkedText(parent, text) {
+    var parts = String(text || '').split(/_([^_]+)_/g);
+    parts.forEach(function (part, index) {
+      if (!part) return;
+      if (index % 2 === 1) {
+        parent.appendChild(el('u', 'ortho', part));
+      } else {
+        parent.appendChild(document.createTextNode(part));
+      }
+    });
   }
 
   function renderStats() {
@@ -229,7 +249,10 @@
       if (state.status !== 'all' && it.status !== state.status) return false;
       if (state.subject !== 'all' && it.subject !== state.subject) return false;
       if (q) {
-        var hay = [it.subject, it.title, it.description, it.solution, it.date]
+        var answersText = it.answers.map(function (a) {
+          return a.word.replace(/_/g, '') + ' ' + a.method;
+        }).join(' ');
+        var hay = [it.subject, it.title, it.description, it.solution, it.date, answersText]
           .join(' ')
           .toLowerCase()
           .replace(/ё/g, 'е');
@@ -339,6 +362,28 @@
     var images = item.files.filter(function (f) { return f.type === 'image'; });
     var docs = item.files.filter(function (f) { return f.type !== 'image'; });
 
+    if (item.answers.length) {
+      var ansSection = el('div', 'modal__section');
+      var ansHead = el('div', 'modal__label-row');
+      ansHead.appendChild(el('p', 'modal__label', 'Ответ'));
+      ansHead.appendChild(el('span', 'modal__hint', 'подчёркнутое — орфограмма'));
+      ansSection.appendChild(ansHead);
+      var ansList = el('div', 'answer-list');
+      item.answers.forEach(function (pair) {
+        var row = el('div', 'answer-row');
+        var word = el('span', 'answer-word');
+        appendMarkedText(word, pair.word);
+        row.appendChild(word);
+        if (pair.method) {
+          row.appendChild(el('span', 'answer-dash', '—'));
+          row.appendChild(el('span', 'answer-method', pair.method));
+        }
+        ansList.appendChild(row);
+      });
+      ansSection.appendChild(ansList);
+      wrap.appendChild(ansSection);
+    }
+
     if (item.solution) {
       var sol = el('div', 'modal__section');
       sol.appendChild(el('p', 'modal__label', 'Решение'));
@@ -405,7 +450,7 @@
       wrap.appendChild(linkSection);
     }
 
-    if (!item.solution && !item.files.length && !linkUrl) {
+    if (!item.solution && !item.files.length && !linkUrl && !item.answers.length) {
       var note = el('div', 'modal__note');
       if (item.status === 'ready') {
         note.textContent = 'Статус «Готово», но файлы и решение пока не прикреплены.';

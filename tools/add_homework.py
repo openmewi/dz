@@ -105,6 +105,41 @@ def find_item(data, item_id):
     return None
 
 
+def collect_answers(args):
+    """Собирает ответы вида {word, method}; _буква_ в word станет подчёркнутой."""
+    answers = []
+
+    def add_pair(word, method, source):
+        word, method = str(word).strip(), str(method).strip()
+        if not word or not method:
+            sys.exit(f"Пустое слово или способ образования: {source}")
+        answers.append({"word": word, "method": method})
+
+    for raw in (args.answer or []):
+        if "=" not in raw:
+            sys.exit('Формат --answer: "слово=способ", например "Д_и_ван-кровать=сложение"')
+        add_pair(*raw.split("=", 1), source=raw)
+
+    if args.answers_json:
+        path = Path(args.answers_json).expanduser()
+        if not path.is_file():
+            sys.exit(f"Файл не найден: {path}")
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            sys.exit(f"Ошибка JSON в {path.name}: {exc}")
+        if not isinstance(loaded, list):
+            sys.exit('В JSON должен быть список: [{"word": "...", "method": "..."}]')
+        for entry in loaded:
+            if isinstance(entry, str) and "=" in entry:
+                add_pair(*entry.split("=", 1), source=entry)
+            elif isinstance(entry, dict):
+                add_pair(entry.get("word", ""), entry.get("method", ""), source=entry)
+            else:
+                sys.exit('Каждый элемент JSON — объект {"word", "method"} или строка "слово=способ": ' + str(entry))
+    return answers
+
+
 def cmd_add(args):
     data = load_data()
     day = args.date or date.today().isoformat()
@@ -145,6 +180,8 @@ def cmd_add(args):
                 "type": ftype,
             })
 
+    answers = collect_answers(args)
+
     item = {
         "id": hid,
         "subject": args.subject.strip(),
@@ -158,6 +195,8 @@ def cmd_add(args):
         item["solution"] = args.solution.strip()
     if args.link and args.link.strip():
         item["link"] = args.link.strip()
+    if answers:
+        item["answers"] = answers
 
     data["items"].append(item)
     sort_items(data)
@@ -168,6 +207,8 @@ def cmd_add(args):
     print(f"  {args.subject}: {args.title} [{args.status}]")
     if files:
         print(f"  Файлов: {len(files)} -> files/{hid}/")
+    if answers:
+        print(f"  Ответов в списке: {len(answers)}")
     print("Не забудь закоммитить и запушить изменения (git add -A && git commit && git push).")
 
 
@@ -223,6 +264,10 @@ def build_parser():
     p_add.add_argument("--solution", default="", help="текст решения")
     p_add.add_argument("--link", default="", help="ссылка на решение во внешнем месте")
     p_add.add_argument("--files", nargs="*", default=[], help="фото/файлы решения")
+    p_add.add_argument("--answer", action="append", default=[],
+                       help='ответ "слово=способ" (можно повторять); орфограмму выделяй подчёркиваниями: Д_и_ван-кровать=сложение')
+    p_add.add_argument("--answers-json", default="",
+                       help='JSON-файл со списком ответов: [{"word": "...", "method": "..."}]')
     p_add.add_argument("--id", default="", help="свой id задания (необязательно)")
     p_add.set_defaults(func=cmd_add)
 
