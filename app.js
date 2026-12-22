@@ -152,6 +152,8 @@
       description: String(raw.description || ''),
       status: STATUS[raw.status] ? raw.status : 'assigned',
       date: String(raw.date || ''),
+      layout: raw.layout === 'column' ? 'column' : 'inline',
+      morphemes: raw.morphemes === 'full' ? 'full' : 'ortho',
       solution: String(raw.solution || ''),
       link: String(raw.link || ''),
       answers: answers.filter(Boolean).map(function (a) {
@@ -199,6 +201,10 @@
     return el('span', 'badge badge--' + status, info.icon + ' ' + info.label);
   }
 
+  function hasOrthoMark(text) {
+    return /_([^_]+)_/.test(String(text || ''));
+  }
+
   // Текст с разметкой _буква_: отмеченная часть подчёркивается как орфограмма.
   function appendMarkedText(parent, text) {
     var parts = String(text || '').split(/_([^_]+)_/g);
@@ -222,11 +228,15 @@
   ];
 
   // Слово с разметкой морфем: parts = [{type, text}], type — root / suffix / prefix / conn / ending / plain.
-  function buildMorphemeWord(answer) {
+  // По умолчанию (morphemes: "ortho") значок рисуется только над морфемой с орфограммой;
+  // полный разбор (все значки) — только если у задания morphemes: "full".
+  function buildMorphemeWord(answer, fullMorphemes) {
     var wrap = el('span', 'mword answer-word');
     if (answer.parts && answer.parts.length) {
       answer.parts.forEach(function (part) {
-        var type = MORPHEME_TYPES[part.type] ? part.type : 'plain';
+        var rawType = MORPHEME_TYPES[part.type] ? part.type : 'plain';
+        var withMark = fullMorphemes || (rawType !== 'plain' && hasOrthoMark(part.text));
+        var type = withMark ? rawType : 'plain';
         var span = el('span', 'm m--' + type);
         var mark = el('span', 'm__mark');
         mark.setAttribute('aria-hidden', 'true');
@@ -249,17 +259,35 @@
     return wrap;
   }
 
-  function buildMorphemeLegend(hasParts, hasOrtho) {
+  function collectMorphemeTypes(answers, fullMorphemes) {
+    var used = [];
+    answers.forEach(function (a) {
+      (a.parts || []).forEach(function (p) {
+        var type = MORPHEME_TYPES[p.type] ? p.type : 'plain';
+        if (type === 'plain') return;
+        if (fullMorphemes || hasOrthoMark(p.text)) {
+          if (used.indexOf(type) === -1) used.push(type);
+        }
+      });
+    });
+    return used;
+  }
+
+  function answerHasOrtho(answer) {
+    if (hasOrthoMark(answer.word)) return true;
+    return (answer.parts || []).some(function (p) { return hasOrthoMark(p.text); });
+  }
+
+  function buildMorphemeLegend(usedTypes, hasOrtho) {
     var legend = el('div', 'mlegend');
     legend.setAttribute('aria-label', 'Обозначения');
-    if (hasParts) {
-      MORPHEME_LEGEND.forEach(function (pair) {
-        var legendItem = el('span', 'mlegend__item');
-        legendItem.appendChild(el('i', 'msym msym--' + pair[0]));
-        legendItem.appendChild(document.createTextNode(pair[1]));
-        legend.appendChild(legendItem);
-      });
-    }
+    MORPHEME_LEGEND.forEach(function (pair) {
+      if (usedTypes.indexOf(pair[0]) === -1) return;
+      var legendItem = el('span', 'mlegend__item');
+      legendItem.appendChild(el('i', 'msym msym--' + pair[0]));
+      legendItem.appendChild(document.createTextNode(pair[1]));
+      legend.appendChild(legendItem);
+    });
     if (hasOrtho) {
       var orthoItem = el('span', 'mlegend__item');
       orthoItem.appendChild(el('u', 'ortho', 'а'));
@@ -427,20 +455,33 @@
     if (item.answers.length) {
       var ansSection = el('div', 'modal__section');
       ansSection.appendChild(el('p', 'modal__label', 'Ответ'));
-      var hasParts = item.answers.some(function (a) { return a.parts && a.parts.length; });
-      var hasOrtho = item.answers.some(function (a) { return a.word.indexOf('_') !== -1; });
-      if (hasParts || hasOrtho) {
-        ansSection.appendChild(buildMorphemeLegend(hasParts, hasOrtho));
+      var fullMorphemes = item.morphemes === 'full';
+      var usedTypes = collectMorphemeTypes(item.answers, fullMorphemes);
+      var hasOrtho = item.answers.some(answerHasOrtho);
+      if (usedTypes.length || hasOrtho) {
+        ansSection.appendChild(buildMorphemeLegend(usedTypes, hasOrtho));
       }
-      var ansList = el('div', 'answer-list');
-      item.answers.forEach(function (pair) {
-        var row = el('div', 'answer-row');
-        row.appendChild(buildMorphemeWord(pair));
-        if (pair.method) {
-          row.appendChild(el('span', 'answer-dash', '—'));
-          row.appendChild(el('span', 'answer-method', pair.method));
+      var column = item.layout === 'column';
+      var ansList = el('div', column ? 'answer-list' : 'answer-flow');
+      item.answers.forEach(function (pair, index) {
+        if (column) {
+          var row = el('div', 'answer-row');
+          row.appendChild(buildMorphemeWord(pair, fullMorphemes));
+          if (pair.method) {
+            row.appendChild(el('span', 'answer-dash', '—'));
+            row.appendChild(el('span', 'answer-method', pair.method));
+          }
+          ansList.appendChild(row);
+          return;
         }
-        ansList.appendChild(row);
+        if (index > 0) ansList.appendChild(el('span', 'answer-sep', ', '));
+        var itemEl = el('span', 'answer-item');
+        itemEl.appendChild(buildMorphemeWord(pair, fullMorphemes));
+        if (pair.method) {
+          itemEl.appendChild(el('span', 'answer-dash', ' — '));
+          itemEl.appendChild(el('span', 'answer-method', pair.method));
+        }
+        ansList.appendChild(itemEl);
       });
       ansSection.appendChild(ansList);
       wrap.appendChild(ansSection);

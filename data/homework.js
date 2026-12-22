@@ -19,6 +19,8 @@ window.HOMEWORK_DATA = {
       "description": "Орфограмма (подчёркнута) и способ образования существительного.",
       "status": "ready",
       "date": "2026-12-22",
+      "layout": "inline",
+      "morphemes": "ortho",
       "files": [],
       "answers": [
         {

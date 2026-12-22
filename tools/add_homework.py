@@ -25,6 +25,8 @@ FILES_DIR = ROOT / "files"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
 STATUSES = ("ready", "progress", "assigned")
 MORPHEME_TYPES = {"prefix", "root", "suffix", "conn", "ending", "plain"}
+LAYOUTS = ("inline", "column")
+MORPHEME_MODES = ("ortho", "full")
 HEADER = (
     "// Данные сайта «Домашнее задание от 6Б СОШ №1».\n"
     "// Обновляется через tools/add_homework.py или вручную.\n"
@@ -227,6 +229,8 @@ def cmd_add(args):
         item["link"] = args.link.strip()
     if answers:
         item["answers"] = answers
+        item["layout"] = args.layout
+        item["morphemes"] = args.morphemes
 
     data["items"].append(item)
     sort_items(data)
@@ -298,6 +302,10 @@ def build_parser():
                        help='ответ "слово=способ" (можно повторять); орфограмму выделяй подчёркиваниями: Д_и_ван-кровать=сложение')
     p_add.add_argument("--answers-json", default="",
                        help='JSON-файл со списком ответов: [{"word": "...", "method": "...", "parts": [{"type": "root", "text": "..."}]}]')
+    p_add.add_argument("--layout", default="inline", choices=LAYOUTS,
+                       help="как показывать ответы: inline — через запятую (по умолчанию), column — в столбик")
+    p_add.add_argument("--morphemes", default="ortho", choices=MORPHEME_MODES,
+                       help="ortho — значок только над морфемой с орфограммой (по умолчанию), full — полный морфемный разбор")
     p_add.add_argument("--id", default="", help="свой id задания (необязательно)")
     p_add.set_defaults(func=cmd_add)
 

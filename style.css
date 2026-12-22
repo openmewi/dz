@@ -684,6 +684,28 @@ img { max-width: 100%; }
   background: #fbfbfe;
 }
 
+/* Компактный ответ: через запятую в строку */
+.answer-flow {
+  padding: 3px 14px 9px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fbfbfe;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.answer-flow .answer-item {
+  display: inline-block;
+  padding: 6px 0 5px;
+  vertical-align: top;
+}
+
+.answer-flow .answer-sep {
+  color: #9a9fb8;
+  font-weight: 700;
+  white-space: normal;
+}
+
 .answer-row {
   display: flex;
   flex-wrap: wrap;
