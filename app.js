@@ -142,6 +142,20 @@
     return '📎';
   }
 
+  function normalizeTables(raw) {
+    var tables = Array.isArray(raw) ? raw : [];
+    return tables.filter(Boolean).map(function (t) {
+      var columns = Array.isArray(t.columns)
+        ? t.columns.map(function (c) { return String(c || ''); }).filter(Boolean)
+        : [];
+      var rows = Array.isArray(t.rows) ? t.rows.filter(Boolean).map(function (r) {
+        var values = Array.isArray(r.values) ? r.values.map(function (v) { return String(v || ''); }) : [];
+        return { label: String(r.label || ''), values: values };
+      }).filter(function (r) { return r.label && r.values.length; }) : [];
+      return { title: String(t.title || ''), columns: columns, rows: rows };
+    }).filter(function (t) { return t.columns.length > 0 && t.rows.length > 0; });
+  }
+
   function normalizeItem(raw) {
     var files = Array.isArray(raw.files) ? raw.files : [];
     var answers = Array.isArray(raw.answers) ? raw.answers : [];
@@ -156,6 +170,7 @@
       morphemes: raw.morphemes === 'full' ? 'full' : 'ortho',
       solution: String(raw.solution || ''),
       link: String(raw.link || ''),
+      tables: normalizeTables(raw.tables),
       answers: answers.filter(Boolean).map(function (a) {
         var parts = Array.isArray(a.parts) ? a.parts.filter(Boolean).map(function (p) {
           return { type: String(p.type || 'plain'), text: String(p.text || '') };
@@ -342,7 +357,12 @@
         var answersText = it.answers.map(function (a) {
           return a.word.replace(/_/g, '') + ' ' + a.method;
         }).join(' ');
-        var hay = [it.subject, it.title, it.description, it.solution, it.date, answersText]
+        var tablesText = it.tables.map(function (t) {
+          return [t.title].concat(t.columns, t.rows.map(function (r) {
+            return r.label + ' ' + r.values.join(' ');
+          })).join(' ');
+        }).join(' ');
+        var hay = [it.subject, it.title, it.description, it.solution, it.date, answersText, tablesText]
           .join(' ')
           .toLowerCase()
           .replace(/ё/g, 'е');
@@ -378,6 +398,9 @@
     }
     if (item.files.length) {
       meta.appendChild(el('span', 'card__files', '📎 ' + item.files.length));
+    }
+    if (item.tables.length) {
+      meta.appendChild(el('span', 'card__tables', '📊 ' + item.tables.length));
     }
     foot.appendChild(meta);
     foot.appendChild(el('span', 'card__open', item.status === 'ready' ? 'Смотреть →' : 'Подробнее →'));
@@ -427,6 +450,46 @@
   }
 
   // ---------- Окно задания ----------
+
+  // Таблица сравнения: { title, columns: ["Амазонка", "Обь"], rows: [{ label, values: ["...", "..."] }] }.
+  function buildTableBlock(table, index) {
+    var block = el('div', 'rtable');
+    if (table.title) {
+      var head = el('div', 'rtable__head');
+      head.appendChild(el('span', 'rtable__num', String(index + 1)));
+      head.appendChild(el('h3', 'rtable__title', table.title));
+      block.appendChild(head);
+    }
+
+    var tbl = el('table', 'rtable__table');
+    var thead = el('thead');
+    var headRow = el('tr');
+    var corner = el('th', 'rtable__corner', 'Признак');
+    corner.scope = 'col';
+    headRow.appendChild(corner);
+    table.columns.forEach(function (col) {
+      var th = el('th', null, col);
+      th.scope = 'col';
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    tbl.appendChild(thead);
+
+    var tbody = el('tbody');
+    table.rows.forEach(function (row) {
+      var tr = el('tr');
+      var label = el('th', null, row.label);
+      label.scope = 'row';
+      tr.appendChild(label);
+      table.columns.forEach(function (_, i) {
+        tr.appendChild(el('td', null, row.values[i] || '—'));
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    block.appendChild(tbl);
+    return block;
+  }
 
   function buildModal(item) {
     var wrap = els.modalContent;
@@ -485,6 +548,17 @@
       });
       ansSection.appendChild(ansList);
       wrap.appendChild(ansSection);
+    }
+
+    if (item.tables.length) {
+      var tablesSection = el('div', 'modal__section');
+      tablesSection.appendChild(el('p', 'modal__label', item.tables.length === 1 ? 'Таблица' : 'Таблицы'));
+      var tablesWrap = el('div', 'tables');
+      item.tables.forEach(function (table, index) {
+        tablesWrap.appendChild(buildTableBlock(table, index));
+      });
+      tablesSection.appendChild(tablesWrap);
+      wrap.appendChild(tablesSection);
     }
 
     if (item.solution) {
@@ -553,7 +627,7 @@
       wrap.appendChild(linkSection);
     }
 
-    if (!item.solution && !item.files.length && !linkUrl && !item.answers.length) {
+    if (!item.solution && !item.files.length && !linkUrl && !item.answers.length && !item.tables.length) {
       var note = el('div', 'modal__note');
       if (item.status === 'ready') {
         note.textContent = 'Статус «Готово», но файлы и решение пока не прикреплены.';

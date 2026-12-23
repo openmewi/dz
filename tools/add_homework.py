@@ -172,6 +172,43 @@ def collect_answers(args):
     return answers
 
 
+def collect_tables(args):
+    """Собирает таблицы сравнения из --tables-json."""
+    if not args.tables_json:
+        return []
+    path = Path(args.tables_json).expanduser()
+    if not path.is_file():
+        sys.exit(f"Файл не найден: {path}")
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        sys.exit(f"Ошибка JSON в {path.name}: {exc}")
+    if not isinstance(loaded, list):
+        sys.exit("В JSON должен быть список таблиц: "
+                 '[{"title": "...", "columns": ["...", "..."], '
+                 '"rows": [{"label": "...", "values": ["...", "..."]}]}]')
+    tables = []
+    for t in loaded:
+        if not isinstance(t, dict):
+            sys.exit("Каждая таблица — объект {title, columns, rows}: " + str(t))
+        columns = [str(c).strip() for c in (t.get("columns") or []) if str(c).strip()]
+        rows = []
+        for r in (t.get("rows") or []):
+            if not isinstance(r, dict):
+                sys.exit("Строка таблицы — объект {label, values}: " + str(r))
+            label = str(r.get("label", "")).strip()
+            values = [str(v).strip() for v in (r.get("values") or [])]
+            if not label or not values:
+                sys.exit("У строки таблицы нужны label и values")
+            if len(values) != len(columns):
+                sys.exit(f"В строке «{label}» {len(values)} значений, а столбцов {len(columns)}")
+            rows.append({"label": label, "values": values})
+        if not columns or not rows:
+            sys.exit("В таблице нужны columns и rows")
+        tables.append({"title": str(t.get("title", "")).strip(), "columns": columns, "rows": rows})
+    return tables
+
+
 def cmd_add(args):
     data = load_data()
     day = args.date or date.today().isoformat()
@@ -213,6 +250,7 @@ def cmd_add(args):
             })
 
     answers = collect_answers(args)
+    tables = collect_tables(args)
 
     item = {
         "id": hid,
@@ -231,6 +269,8 @@ def cmd_add(args):
         item["answers"] = answers
         item["layout"] = args.layout
         item["morphemes"] = args.morphemes
+    if tables:
+        item["tables"] = tables
 
     data["items"].append(item)
     sort_items(data)
@@ -302,6 +342,9 @@ def build_parser():
                        help='ответ "слово=способ" (можно повторять); орфограмму выделяй подчёркиваниями: Д_и_ван-кровать=сложение')
     p_add.add_argument("--answers-json", default="",
                        help='JSON-файл со списком ответов: [{"word": "...", "method": "...", "parts": [{"type": "root", "text": "..."}]}]')
+    p_add.add_argument("--tables-json", default="",
+                       help='JSON-файл с таблицами сравнения: [{"title": "...", "columns": ["...", "..."], '
+                            '"rows": [{"label": "...", "values": ["...", "..."]}]}]')
     p_add.add_argument("--layout", default="inline", choices=LAYOUTS,
                        help="как показывать ответы: inline — через запятую (по умолчанию), column — в столбик")
     p_add.add_argument("--morphemes", default="ortho", choices=MORPHEME_MODES,

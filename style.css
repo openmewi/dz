@@ -836,6 +836,103 @@ img { max-width: 100%; }
   overflow-wrap: anywhere;
 }
 
+/* ----- Таблицы сравнения ----- */
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rtable {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.rtable__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  background: linear-gradient(90deg, #eef0ff, #f8f9ff);
+  border-bottom: 1px solid var(--line);
+}
+
+.rtable__num {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rtable__title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rtable__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+
+.rtable__table th,
+.rtable__table td {
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word;
+}
+
+.rtable__table tr > *:last-child { border-right: 0; }
+.rtable__table tbody tr:last-child > * { border-bottom: 0; }
+
+.rtable__table thead th {
+  background: #f4f5fb;
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.rtable__table thead th:first-child { width: 24%; }
+
+.rtable__table thead th.rtable__corner {
+  color: #8a8fa8;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.rtable__table tbody th {
+  background: #fbfbfe;
+  color: #33374f;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.32;
+}
+
+.rtable__table td { color: #2a2d45; }
+
 .modal__note {
   margin-top: 18px;
   padding: 13px 14px;
@@ -1007,6 +1104,26 @@ img { max-width: 100%; }
 .lightbox__next { right: 12px; }
 
 /* ---------- Мелкие экраны и анимации ---------- */
+
+@media (max-width: 480px) {
+  .rtable__head { padding: 10px 11px; gap: 8px; }
+  .rtable__title { font-size: 14px; }
+  .rtable__table { font-size: 12px; line-height: 1.38; }
+  .rtable__table th,
+  .rtable__table td { padding: 8px 6px; }
+  .rtable__table thead th { font-size: 12px; }
+  .rtable__table thead th:first-child { width: 30%; }
+  .rtable__table thead th.rtable__corner { font-size: 9.5px; letter-spacing: .03em; }
+  .rtable__table tbody th { font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .rtable__table { font-size: 11.5px; }
+  .rtable__table th,
+  .rtable__table td { padding: 7px 5px; }
+  .rtable__table thead th:first-child { width: 31%; }
+  .rtable__table tbody th { font-size: 11.5px; }
+}
 
 @media (max-width: 420px) {
   .hero { padding: 26px 0 60px; }
