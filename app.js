@@ -59,6 +59,11 @@
   var MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   var MONTHS_FULL = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
+  // Анонимный счётчик просмотров (Abacus — бесплатный API без регистрации).
+  var VIEWS_API = 'https://abacus.jasoncameron.dev';
+  var VIEWS_NS = 'openmewi-dz-domashka-6b';
+  var VIEWS_CACHE_KEY = 'dz6b-views-v1';
+
   // ---------- Состояние ----------
 
   var items = [];
@@ -95,6 +100,23 @@
     var d = parseDate(iso);
     if (!d) return '';
     return d.getDate() + ' ' + MONTHS_FULL[d.getMonth()] + ' ' + d.getFullYear() + ' г.';
+  }
+
+  function plural(n, one, few, many) {
+    var n10 = n % 10;
+    var n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+    return many;
+  }
+
+  function formatViewsShort(n) {
+    return typeof n === 'number' ? '👁 ' + n : '👁 —';
+  }
+
+  function formatViewsFull(n) {
+    if (typeof n !== 'number') return '👁 —';
+    return '👁 ' + n + ' ' + plural(n, 'просмотр', 'просмотра', 'просмотров');
   }
 
   function subjectEmoji(subject) {
@@ -170,6 +192,7 @@
       morphemes: raw.morphemes === 'full' ? 'full' : 'ortho',
       solution: String(raw.solution || ''),
       link: String(raw.link || ''),
+      views: null,
       tables: normalizeTables(raw.tables),
       answers: answers.filter(Boolean).map(function (a) {
         var parts = Array.isArray(a.parts) ? a.parts.filter(Boolean).map(function (p) {
@@ -199,6 +222,110 @@
       if (items[i].id === id) return items[i];
     }
     return null;
+  }
+
+  // ---------- Счётчик просмотров ----------
+
+  function viewKey(item) {
+    return 'item-' + item.id;
+  }
+
+  function loadViewsCache() {
+    try {
+      var raw = window.localStorage ? window.localStorage.getItem(VIEWS_CACHE_KEY) : null;
+      var parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveViewsCache(map) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(VIEWS_CACHE_KEY, JSON.stringify(map));
+      }
+    } catch (e) {
+      // Приватный режим или переполненное хранилище — просто не кэшируем.
+    }
+  }
+
+  // action: 'get' (прочитать) или 'hit' (увеличить на 1 и вернуть новое значение).
+  function fetchCount(action, key) {
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    var url = VIEWS_API + '/' + action + '/' +
+      encodeURIComponent(VIEWS_NS) + '/' + encodeURIComponent(key);
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    var opts = { cache: 'no-store', method: 'GET' };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        return { ok: r.ok, status: r.status, json: j };
+      });
+    }).then(function (res) {
+      if (res && res.json && typeof res.json.value === 'number') return res.json.value;
+      // Новый счётчик ещё не создан — считаем, что просмотров 0.
+      if (action === 'get' && res && res.status === 404) return 0;
+      return null;
+    }).catch(function () {
+      return null;
+    }).then(function (value) {
+      if (timer) clearTimeout(timer);
+      return value;
+    });
+  }
+
+  function applyViews(item, n) {
+    if (typeof n !== 'number' || !isFinite(n) || n < 0) return;
+    n = Math.floor(n);
+    // Не уменьшаем уже показанное число (защита от гонки запросов).
+    if (typeof item.views === 'number' && n < item.views) n = item.views;
+    item.views = n;
+    var cache = loadViewsCache();
+    cache[viewKey(item)] = n;
+    saveViewsCache(cache);
+    updateItemViews(item);
+  }
+
+  function refreshViews() {
+    items.forEach(function (item) {
+      fetchCount('get', viewKey(item)).then(function (n) {
+        if (typeof n === 'number') applyViews(item, n);
+      });
+    });
+  }
+
+  function registerView(item) {
+    fetchCount('hit', viewKey(item)).then(function (n) {
+      if (typeof n === 'number') applyViews(item, n);
+    });
+  }
+
+  function findCardById(id) {
+    for (var i = 0; i < els.grid.children.length; i++) {
+      if (els.grid.children[i].dataset.id === id) return els.grid.children[i];
+    }
+    return null;
+  }
+
+  function updateItemViews(item) {
+    var card = findCardById(item.id);
+    if (card) {
+      var badge = card.querySelector('.card__views');
+      if (badge) {
+        badge.textContent = formatViewsShort(item.views);
+        badge.hidden = typeof item.views !== 'number';
+      }
+    }
+    if (currentItem === item && !els.modal.hidden) {
+      var modalViews = els.modalContent.querySelector('.modal__views');
+      if (modalViews) {
+        modalViews.textContent = formatViewsFull(item.views);
+        modalViews.hidden = typeof item.views !== 'number';
+      }
+    }
+    renderStats();
   }
 
   // ---------- Отрисовка ----------
@@ -314,9 +441,18 @@
 
   function renderStats() {
     var ready = 0;
-    items.forEach(function (it) { if (it.status === 'ready') ready++; });
+    var views = 0;
+    var viewsKnown = false;
+    items.forEach(function (it) {
+      if (it.status === 'ready') ready++;
+      if (typeof it.views === 'number') {
+        views += it.views;
+        viewsKnown = true;
+      }
+    });
     els.statReady.textContent = String(ready);
     els.statTotal.textContent = String(items.length);
+    if (els.statViews) els.statViews.textContent = viewsKnown ? String(views) : '—';
     els.statUpdated.textContent = formatShort(DATA.updated) || '—';
   }
 
@@ -396,6 +532,10 @@
     if (item.date) {
       meta.appendChild(el('span', 'card__date', '📅 ' + formatShort(item.date)));
     }
+    var cardViews = el('span', 'card__views', formatViewsShort(item.views));
+    cardViews.hidden = typeof item.views !== 'number';
+    cardViews.title = 'Сколько раз открывали решение (анонимно)';
+    meta.appendChild(cardViews);
     if (item.files.length) {
       meta.appendChild(el('span', 'card__files', '📎 ' + item.files.length));
     }
@@ -504,9 +644,15 @@
     title.id = 'modal-title';
     wrap.appendChild(title);
 
+    var modalMeta = el('div', 'modal__meta');
     if (item.date) {
-      wrap.appendChild(el('p', 'modal__date', '📅 ' + formatFull(item.date)));
+      modalMeta.appendChild(el('span', 'modal__date', '📅 ' + formatFull(item.date)));
     }
+    var modalViews = el('span', 'modal__views', formatViewsFull(item.views));
+    modalViews.hidden = typeof item.views !== 'number';
+    modalViews.title = 'Сколько раз открывали решение (анонимно)';
+    modalMeta.appendChild(modalViews);
+    wrap.appendChild(modalMeta);
 
     if (item.description) {
       wrap.appendChild(el('p', 'modal__desc', item.description));
@@ -648,6 +794,7 @@
     els.modal.hidden = false;
     document.body.classList.add('no-scroll');
     els.modalClose.focus({ preventScroll: true });
+    registerView(item);
   }
 
   function closeModal() {
@@ -832,6 +979,7 @@
     els.empty = document.getElementById('empty');
     els.statReady = document.getElementById('stat-ready');
     els.statTotal = document.getElementById('stat-total');
+    els.statViews = document.getElementById('stat-views');
     els.statUpdated = document.getElementById('stat-updated');
     els.statusButtons = Array.prototype.slice.call(document.querySelectorAll('.status-filter__btn'));
     els.modal = document.getElementById('modal');
@@ -862,10 +1010,20 @@
 
     cacheDom();
     bindEvents();
+
+    var viewsCache = loadViewsCache();
+    items.forEach(function (it) {
+      var cached = viewsCache[viewKey(it)];
+      if (typeof cached === 'number' && isFinite(cached) && cached >= 0) {
+        it.views = Math.floor(cached);
+      }
+    });
+
     renderStats();
     renderSubjects();
     syncStatusButtons();
     renderGrid();
+    refreshViews();
   }
 
   if (document.readyState === 'loading') {

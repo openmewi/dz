@@ -443,6 +443,8 @@ img { max-width: 100%; }
   white-space: nowrap;
 }
 
+.card__views { font-variant-numeric: tabular-nums; }
+
 .card__open {
   font-weight: 700;
   color: var(--primary-dark);
@@ -604,11 +606,22 @@ img { max-width: 100%; }
   overflow-wrap: anywhere;
 }
 
-.modal__date {
+.modal__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
   margin: 0 0 14px;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--muted);
+}
+
+.modal__date { margin: 0; }
+
+.modal__views {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .modal__desc {
