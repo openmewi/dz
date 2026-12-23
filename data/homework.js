@@ -4,6 +4,42 @@ window.HOMEWORK_DATA = {
   "updated": "2026-12-23",
   "items": [
     {
+      "id": "2026-12-24-matematika-3-30-3-38",
+      "subject": "Математика",
+      "title": "№ 3.30, 3.38 + практическая работа",
+      "description": "№ 3.30, 3.38; практическая работа с фигурами.",
+      "status": "assigned",
+      "date": "2026-12-24",
+      "files": []
+    },
+    {
+      "id": "2026-12-24-literatura-soobshchenie-o-turgeneve",
+      "subject": "Литература",
+      "title": "Сообщение о Тургеневе",
+      "description": "Написать сообщение о Тургеневе.",
+      "status": "assigned",
+      "date": "2026-12-24",
+      "files": []
+    },
+    {
+      "id": "2026-12-24-russkiy-yazyk-spravochnik-i-povtorenie",
+      "subject": "Русский язык",
+      "title": "Справочник и повторение правил",
+      "description": "Привести в порядок справочник и повторить все пройденные правила.",
+      "status": "assigned",
+      "date": "2026-12-24",
+      "files": []
+    },
+    {
+      "id": "2026-12-24-istoriya-paragrafy-28-29-30",
+      "subject": "История",
+      "title": "§ 28–29, § 30",
+      "description": "§ 28–29 — прочитать. § 30 — пересказ. Кто не аттестован: после § 30 всё письменно (работаем с источником и т. д.; ответить самому, не переписывая из ГДЗ).",
+      "status": "assigned",
+      "date": "2026-12-24",
+      "files": []
+    },
+    {
       "id": "2026-12-23-geografiya-kharakteristika-rek",
       "subject": "География",
       "title": "Сравнительная характеристика рек",
