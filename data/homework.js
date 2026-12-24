@@ -1,8 +1,28 @@
 // Данные сайта «Домашнее задание от 6Б СОШ №1».
 // Обновляется через tools/add_homework.py или вручную.
 window.HOMEWORK_DATA = {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "items": [
+    {
+      "id": "2026-12-24-russkiy-yazyk-zadaniya-2-3-foto",
+      "subject": "Русский язык",
+      "title": "Задание 2, 3 (фото работы)",
+      "description": "Фото домашней работы от 24 декабря: задание 2 — родительный падеж множественного числа; задание 3 — слова с пол-.",
+      "status": "ready",
+      "date": "2026-12-24",
+      "files": [
+        {
+          "name": "Задание 2 — фото 1",
+          "url": "files/2026-12-24-russkiy-yazyk-zadaniya-2-3/zadanie-2.jpg",
+          "type": "image"
+        },
+        {
+          "name": "Задание 3 — фото 2",
+          "url": "files/2026-12-24-russkiy-yazyk-zadaniya-2-3/zadanie-3.jpg",
+          "type": "image"
+        }
+      ]
+    },
     {
       "id": "2026-12-24-matematika-3-30-3-38",
       "subject": "Математика",
