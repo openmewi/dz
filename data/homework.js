@@ -13,12 +13,12 @@ window.HOMEWORK_DATA = {
       "files": [
         {
           "name": "Задание 2 — фото 1",
-          "url": "files/2026-12-24-russkiy-yazyk-zadaniya-2-3/zadanie-2.jpg",
+          "url": "files/2026-12-24-russkiy-yazyk-zadaniya-2-3/zadanie-2-v2.jpg",
           "type": "image"
         },
         {
           "name": "Задание 3 — фото 2",
-          "url": "files/2026-12-24-russkiy-yazyk-zadaniya-2-3/zadanie-3.jpg",
+          "url": "files/2026-12-24-russkiy-yazyk-zadaniya-2-3/zadanie-3-v2.jpg",
           "type": "image"
         }
       ]
